@@ -364,6 +364,19 @@ async function main() {
     });
   }
 
+  // Older databases already have the consult, so the review is added on its own.
+  await db
+    .insert(schema.review)
+    .values({
+      bookingId: 'seed_past_consult',
+      trainerId: sam.id,
+      ownerId: 'seed_owner',
+      rating: 5,
+      comment:
+        'Mochi stopped dragging me to the elevator within a week. The homework was short enough that we actually did it.',
+    })
+    .onConflictDoNothing();
+
   // A consult that just ended and still needs a plan, so the trainer demo can write one.
   const awaiting = await db
     .select({ id: schema.booking.id })
