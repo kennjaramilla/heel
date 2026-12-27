@@ -377,6 +377,45 @@ async function main() {
     })
     .onConflictDoNothing();
 
+  // Two more finished consults, so trainer ratings aren't all the same.
+  const reviewed = [
+    { trainerId: 'seed_ana', rating: 5, days: 30, pet: 'mochi', comment: 'Patient and kind.' },
+    { trainerId: 'seed_priya', rating: 4, days: 45, pet: 'pepper', comment: 'Clear, simple plan.' },
+  ];
+  for (const { trainerId, rating, days, pet, comment } of reviewed) {
+    const bookingId = `${trainerId}_past_consult`;
+    const startsAt = new Date(pastStart.getTime() - days * 24 * hourMs);
+    const completedAt = new Date(startsAt.getTime() + 2 * hourMs);
+    await db
+      .insert(schema.booking)
+      .values({
+        id: bookingId,
+        trainerId,
+        ownerId: 'seed_owner',
+        petId: `seed_pet_${pet}`,
+        petName: pet === 'mochi' ? 'Mochi' : 'Muning',
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + hourMs),
+        lengthMinutes: 60,
+        status: 'completed',
+        completedAt,
+        payoutStatus: 'paid',
+        payoutDueAt: payoutDueAt(completedAt),
+        payoutRef: 'demo_payout_seed',
+        paymentProvider: 'demo',
+        paymentRef: 'demo_seed_past',
+        ...priceFor(
+          trainers.find((t) => t.id === trainerId)!,
+          60,
+        ),
+      })
+      .onConflictDoNothing();
+    await db
+      .insert(schema.review)
+      .values({ bookingId, trainerId, ownerId: 'seed_owner', rating, comment })
+      .onConflictDoNothing();
+  }
+
   // A consult that just ended and still needs a plan, so the trainer demo can write one.
   const awaiting = await db
     .select({ id: schema.booking.id })
