@@ -88,6 +88,41 @@ describe('searchTrainers', () => {
     expect(await names({ sort: 'price-desc' })).toEqual(['Bea Both', 'Cy Dog', 'Alex Cat']);
   });
 
+  it('sorts by rating, then by how many reviews, with unrated trainers last', async () => {
+    await db.insert(schema.user).values({ id: 'owner', name: 'Olive', email: 'o@example.com' });
+    const ratings: [string, number][] = [
+      ['u0', 5],
+      ['u2', 5],
+      ['u2', 5],
+    ];
+    for (const [i, [trainerId, rating]] of ratings.entries()) {
+      const startsAt = new Date(Date.UTC(2026, 9, i + 1, 9));
+      await db.insert(schema.booking).values({
+        id: `r${i}`,
+        trainerId,
+        ownerId: 'owner',
+        petName: 'Mochi',
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 3_600_000),
+        lengthMinutes: 60,
+        status: 'completed',
+        priceCents: 100_000,
+        platformFeeCents: 15_000,
+        trainerPayoutCents: 85_000,
+      });
+      await db
+        .insert(schema.review)
+        .values({ bookingId: `r${i}`, trainerId, ownerId: 'owner', rating });
+    }
+    const { trainers, total } = await searchTrainers(db, parseTrainerSearch({ sort: 'rating' }));
+    expect(trainers.map((t) => [t.name, t.rating, t.reviewCount])).toEqual([
+      ['Cy Dog', 5, 2],
+      ['Alex Cat', 5, 1],
+      ['Bea Both', null, 0],
+    ]);
+    expect(total).toBe(3); // joining reviews must not repeat a trainer
+  });
+
   it('reports totals for pagination', async () => {
     const result = await searchTrainers(db, parseTrainerSearch({ page: '2' }));
     expect(result).toMatchObject({ total: 3, page: 2, pageCount: 1, trainers: [] });
