@@ -81,6 +81,20 @@ export async function notifyPlanSent(db: Db, bookingId: string) {
   ]);
 }
 
+export async function notifyReviewReceived(db: Db, bookingId: string) {
+  const b = await getBooking(db, bookingId);
+  if (!b) return;
+  await notify(db, [
+    {
+      userId: b.trainerId,
+      title: 'New review',
+      body: `${b.ownerName} reviewed your consult with ${b.petName}.`,
+      href: `/bookings/${b.id}`,
+      dedupeKey: `review:${b.id}`,
+    },
+  ]);
+}
+
 export async function notifyPayoutsPaid(db: Db, bookingIds: string[]) {
   for (const id of bookingIds) {
     const b = await getBooking(db, id);

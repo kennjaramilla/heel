@@ -33,7 +33,10 @@ test('an owner books, pays, and cancels for a full refund', async ({ page }) => 
   await expect(page.getByText('₱1,800 was refunded to your card.')).toBeVisible();
 });
 
-test('a trainer sends a training plan and the owner can read it', async ({ page, browser }) => {
+test('a trainer sends a training plan, then the owner reads it and leaves a review', async ({
+  page,
+  browser,
+}) => {
   await signIn(page, 'trainer@heel.dev');
   await page.goto('/dashboard/bookings');
   await page
@@ -52,4 +55,15 @@ test('a trainer sends a training plan and the owner can read it', async ({ page,
   await signIn(owner, 'owner@heel.dev');
   await owner.goto(url);
   await expect(owner.getByText('Move the litter box to a quiet corner')).toBeVisible();
+
+  await owner.getByText('4 stars', { exact: true }).click({ force: true });
+  await owner.getByLabel('What helped? (optional)').fill('Muning is using the box again.');
+  await owner.getByRole('button', { name: 'Post review' }).click();
+  await expect(owner.getByRole('button', { name: 'Update review' })).toBeVisible();
+
+  // Public right away, with a short name only.
+  await owner.goto('/trainers/sam-villanueva');
+  await expect(owner.getByText('Muning is using the box again.')).toBeVisible();
+  await expect(owner.getByText(/^Jamie R\. and Muning/)).toBeVisible();
+  await expect(owner.getByText('from 2 consults')).toBeVisible();
 });

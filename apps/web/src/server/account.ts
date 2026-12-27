@@ -16,6 +16,7 @@ const {
   supportTicket,
   supportMessage,
   notification,
+  review,
 } = schema;
 
 /** Everything we hold about a person, as plain JSON they can download. */
@@ -40,6 +41,7 @@ export async function exportAccountData(db: Db, userId: string) {
     db.select().from(availabilityRule).where(eq(availabilityRule.trainerId, userId)),
   ]);
   const plans = await Promise.all(bookings.map((b) => getTrainingPlan(db, b.id)));
+  const reviews = await db.select().from(review).where(eq(review.ownerId, userId));
   const tickets = await db.select().from(supportTicket).where(eq(supportTicket.userId, userId));
   const messages = tickets.length
     ? await db
@@ -64,6 +66,12 @@ export async function exportAccountData(db: Db, userId: string) {
     })),
     bookings: bookings.map(({ paymentRef, refundRef, payoutRef, ...b }) => b),
     trainingPlans: plans.filter(Boolean),
+    reviewsWritten: reviews.map(({ bookingId, rating, comment, createdAt }) => ({
+      bookingId,
+      rating,
+      comment,
+      createdAt,
+    })),
     supportRequests: tickets.map((t) => ({
       ...t,
       messages: messages
@@ -109,6 +117,7 @@ export async function deleteAccount(
     await tx.delete(blockedDate).where(eq(blockedDate.trainerId, userId));
     await tx.delete(trainerProfile).where(eq(trainerProfile.userId, userId));
     await tx.delete(supportTicket).where(eq(supportTicket.userId, userId));
+    await tx.delete(review).where(eq(review.ownerId, userId));
     await tx.delete(notification).where(eq(notification.userId, userId));
     await tx
       .update(user)

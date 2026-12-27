@@ -9,3 +9,4 @@ export * from './booking';
 export * from './refunds';
 export * from './completion';
 export * from './support';
+export * from './reviews';
