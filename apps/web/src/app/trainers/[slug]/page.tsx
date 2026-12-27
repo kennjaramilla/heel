@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { BookingWidget } from '@/components/bookings/booking-widget';
+import { TrainerReviews } from '@/components/reviews/trainer-reviews';
 import { TrainerAvatar } from '@/components/trainers/trainer-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -86,6 +87,8 @@ async function Trainer({ params }: { params: PageProps<'/trainers/[slug]'>['para
             Works with {trainer.species.map((s) => (s === 'dog' ? 'dogs' : 'cats')).join(' and ')}
           </li>
         </ul>
+
+        <TrainerReviews trainerId={trainer.userId} />
       </div>
 
       <Card className="h-fit lg:sticky lg:top-24">

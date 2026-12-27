@@ -1,4 +1,4 @@
-import { formatCents, refundFor } from '@heel/core';
+import { canReview, formatCents, refundFor } from '@heel/core';
 import {
   Ban,
   CalendarCheck,
@@ -7,6 +7,7 @@ import {
   Clock,
   Dog,
   PartyPopper,
+  Star,
   Video,
 } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -18,6 +19,8 @@ import { HoldCountdown } from '@/components/bookings/hold-countdown';
 import { PayButton } from '@/components/bookings/pay-button';
 import { PlanForm } from '@/components/bookings/plan-form';
 import { ReleaseHoldButton } from '@/components/bookings/release-hold-button';
+import { ReviewForm } from '@/components/reviews/review-form';
+import { Stars } from '@/components/reviews/stars';
 import { LocalTime } from '@/components/local-time';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,6 +29,7 @@ import { getDb, requireUser } from '@/lib/auth/server';
 import { type BookingView, getBookingForUser } from '@/server/bookings';
 import { getTrainingPlan } from '@/server/completion';
 import { getPaymentProvider } from '@/server/payments';
+import { getReview } from '@/server/reviews';
 
 export const metadata: Metadata = { title: 'Your booking' };
 
@@ -44,10 +48,14 @@ async function BookingDetails({ params }: { params: PageProps<'/bookings/[id]'>[
   const db = getDb();
   const booking = await getBookingForUser(db, user.id, (await params).id);
   if (!booking) notFound();
-  const plan = await getTrainingPlan(db, booking.id);
+  const [plan, review] = await Promise.all([
+    getTrainingPlan(db, booking.id),
+    getReview(db, booking.id),
+  ]);
 
   const isOwner = booking.ownerId === user.id;
   const now = new Date();
+  const reviewOpen = isOwner && canReview(booking, now);
   const holdLive =
     booking.status === 'held' && booking.holdExpiresAt && booking.holdExpiresAt > now;
   const holdGone = booking.status === 'expired' || (booking.status === 'held' && !holdLive);
@@ -166,6 +174,35 @@ async function BookingDetails({ params }: { params: PageProps<'/bookings/[id]'>[
             </CardContent>
           </Card>
         )}
+
+      {(reviewOpen || review) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <Star className="size-5 text-pop" aria-hidden="true" />
+              {isOwner ? 'Your review' : `${booking.ownerName}'s review`}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {reviewOpen ? (
+              <ReviewForm
+                bookingId={booking.id}
+                trainerName={booking.trainerName}
+                initial={review ?? undefined}
+              />
+            ) : (
+              review && (
+                <>
+                  <Stars rating={review.rating} />
+                  {review.comment && (
+                    <p className="text-sm whitespace-pre-line">{review.comment}</p>
+                  )}
+                </>
+              )
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" asChild>
