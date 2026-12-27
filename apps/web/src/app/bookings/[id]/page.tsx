@@ -2,6 +2,7 @@ import { canReview, formatCents, refundFor } from '@heel/core';
 import {
   Ban,
   CalendarCheck,
+  CalendarPlus,
   CircleAlert,
   ClipboardList,
   Clock,
@@ -124,6 +125,14 @@ async function BookingDetails({ params }: { params: PageProps<'/bookings/[id]'>[
           <Video className="size-4" aria-hidden="true" /> The video link appears here 10 minutes
           before the start.
         </p>
+      )}
+
+      {booking.status === 'confirmed' && booking.startsAt > now && (
+        <Button variant="outline" asChild className="w-fit">
+          <a href={`/api/bookings/${booking.id}/calendar`} download>
+            <CalendarPlus aria-hidden="true" /> Add to calendar
+          </a>
+        </Button>
       )}
 
       {booking.status === 'confirmed' && booking.startsAt > now && (
