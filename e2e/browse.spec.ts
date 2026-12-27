@@ -19,6 +19,15 @@ test('a visitor can find a cat trainer and see their open times', async ({ page 
   await expect(page.getByRole('link', { name: 'Sign in to book' })).toBeVisible();
 });
 
+test('a visitor can sort by rating', async ({ page }) => {
+  await page.goto('/trainers');
+  await page.getByLabel('Sort by').selectOption({ label: 'Top rated' });
+  await expect(page).toHaveURL(/sort=rating/);
+  const cards = page.getByRole('region', { name: 'Results' }).getByRole('listitem');
+  await expect(cards.first()).toContainText(/Rated\s*5\.0/);
+  await expect(cards.last()).not.toContainText('Rated');
+});
+
 test('bad search links still work', async ({ page }) => {
   await page.goto('/trainers?species=lizard&page=abc&sort=random');
   await expect(page.getByText('8 trainers')).toBeVisible();

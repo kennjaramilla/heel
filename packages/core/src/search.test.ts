@@ -24,6 +24,12 @@ describe('parseTrainerSearch', () => {
     });
   });
 
+  it('keeps the top rated sort in shared links', () => {
+    const search = parseTrainerSearch({ sort: 'rating' });
+    expect(search.sort).toBe('rating');
+    expect(trainerSearchToParams(search).toString()).toBe('sort=rating');
+  });
+
   it('accepts a single specialty as a string', () => {
     expect(parseTrainerSearch({ specialty: 'recall' }).specialty).toEqual(['recall']);
   });

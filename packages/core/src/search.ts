@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LANGUAGES, SPECIALTY_IDS, SPECIES } from './catalog';
 
-export const SORTS = ['recommended', 'price-asc', 'price-desc', 'experience'] as const;
+export const SORTS = ['recommended', 'rating', 'price-asc', 'price-desc', 'experience'] as const;
 export type Sort = (typeof SORTS)[number];
 export const PAGE_SIZE = 12;
 

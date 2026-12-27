@@ -34,6 +34,6 @@ export async function saveReviewAction(_prev: ReviewState, form: FormData): Prom
     details: { rating: parsed.data.rating },
   });
   await notifyReviewReceived(db, bookingId);
-  updateTag(`reviews:${result.trainerId}`);
+  updateTag('trainers'); // the profile, and the rating on every trainer card
   redirect(`/bookings/${bookingId}`);
 }

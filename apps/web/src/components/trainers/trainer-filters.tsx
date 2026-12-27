@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 const PRICE_OPTIONS = [1000, 1500, 2000, 3000];
 const SORT_LABELS: Record<TrainerSearch['sort'], string> = {
   recommended: 'Recommended',
+  rating: 'Top rated',
   'price-asc': 'Price: low to high',
   'price-desc': 'Price: high to low',
   experience: 'Most experienced',

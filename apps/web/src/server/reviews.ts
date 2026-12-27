@@ -5,8 +5,7 @@ import { and, avg, count, desc, eq } from 'drizzle-orm';
 
 const { booking, review, user } = schema;
 
-export type SaveReviewResult =
-  { ok: true; trainerId: string } | { ok: false; error: 'not-found' | 'not-reviewable' };
+export type SaveReviewResult = { ok: true } | { ok: false; error: 'not-found' | 'not-reviewable' };
 
 /** The owner rates a finished consult. Saving again within the window edits the same review. */
 export async function saveReview(
@@ -27,7 +26,7 @@ export async function saveReview(
     .insert(review)
     .values({ bookingId, trainerId: current.trainerId, ownerId, ...input })
     .onConflictDoUpdate({ target: review.bookingId, set: { ...input, updatedAt: now } });
-  return { ok: true, trainerId: current.trainerId };
+  return { ok: true };
 }
 
 export async function getReview(db: Db, bookingId: string) {

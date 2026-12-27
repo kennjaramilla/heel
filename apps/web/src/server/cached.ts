@@ -22,7 +22,7 @@ export async function getCachedTrainer(slug: string) {
 
 export async function getCachedReviews(trainerId: string) {
   'use cache';
-  cacheTag('trainers', `reviews:${trainerId}`);
+  cacheTag('trainers');
   cacheLife('hours');
   return trainerReviews(getDb(), trainerId);
 }
