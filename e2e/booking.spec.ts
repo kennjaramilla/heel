@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { expect, signIn, test } from './fixtures';
 
-test('an owner books, pays, and cancels for a full refund', async ({ page }) => {
+test('an owner books, pays, and cancels for a full refund', async ({ page, request: visitor }) => {
   await signIn(page, 'owner@heel.dev');
   await page.goto('/trainers/pia-mendoza');
 
@@ -17,8 +18,19 @@ test('an owner books, pays, and cancels for a full refund', async ({ page }) => 
   await page.getByRole('button', { name: 'Pay ₱1,800' }).click();
   await expect(page.getByRole('heading', { name: "You're booked" })).toBeVisible();
 
-  // The booked time is no longer offered.
+  // The calendar file is for the people on the booking only.
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Add to calendar' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('heel-consult.ics');
+  const file = await readFile(await download.path(), 'utf8');
+  expect(file).toContain("SUMMARY:Muning's consult with Pia Mendoza");
   const bookingUrl = page.url();
+  const calendarPath = `/api/bookings/${bookingUrl.split('/').pop()}/calendar`;
+  expect((await visitor.get(calendarPath)).status()).toBe(401);
+
+  // The booked time is no longer offered.
   await page.goto('/trainers/pia-mendoza');
   await page.getByRole('button', { name: 'Show more days' }).click();
   await expect(
@@ -31,6 +43,8 @@ test('an owner books, pays, and cancels for a full refund', async ({ page }) => 
   await page.getByRole('button', { name: 'Yes, cancel and refund ₱1,800' }).click();
   await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeVisible();
   await expect(page.getByText('₱1,800 was refunded to your card.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add to calendar' })).toHaveCount(0);
+  expect((await page.request.get(calendarPath)).status()).toBe(404);
 });
 
 test('a trainer sends a training plan, then the owner reads it and leaves a review', async ({
