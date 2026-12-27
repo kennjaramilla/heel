@@ -4,5 +4,6 @@ export * from './availability';
 export * from './bookings';
 export * from './notifications';
 export * from './pets';
+export * from './reviews';
 export * from './support';
 export * from './trainers';
